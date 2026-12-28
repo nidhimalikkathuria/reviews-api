@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review desk</title>
+<style>
+:root{--ink:#17253a;--muted:#556276;--line:#d5dce5;--bg:#f3f5f8;--card:#fff;--brand:#1c5d8c;--brand-soft:#e3eef6;--bad:#a3301f;--bad-soft:#fbeae7;--ok:#1d6844;--ok-soft:#e5f3ec}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+header{background:var(--ink);color:#fff}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px}
+header .wrap{display:flex;flex-wrap:wrap;gap:8px 32px;align-items:center;justify-content:space-between}
+header strong{font-size:19px;padding:14px 0}
+nav{display:flex;flex-wrap:wrap}
+nav a{color:#cdd8e6;text-decoration:none;padding:16px;border-bottom:3px solid transparent}
+nav a:hover{color:#fff}
+nav a[aria-current]{color:#fff;border-color:#7cc0ec;font-weight:600}
+main.wrap{padding-top:28px;padding-bottom:48px}
+h1{font-size:26px;line-height:1.25;margin:0 0 4px}
+h2{font-size:18px;margin:0 0 14px}
+.lead{color:var(--muted);margin:0 0 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:22px;margin-bottom:20px}
+label,legend{font-weight:600;padding:0}
+.hint{color:var(--muted);font-size:14px;margin:0 0 6px}
+input[type=text],input[type=search],textarea,select{width:100%;font:inherit;color:inherit;padding:10px 12px;border:1px solid #8794a5;border-radius:6px;background:#fff}
+textarea{min-height:110px;resize:vertical}
+.field{margin-bottom:20px}
+fieldset{border:0;margin:0 0 20px;padding:0}
+.scores{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.scores label{position:relative;border:1px solid #8794a5;border-radius:6px;text-align:center;padding:8px 4px;cursor:pointer;font-weight:400;font-size:14px}
+.scores b{display:block;font-size:20px}
+.scores input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.scores label:has(:checked){background:var(--brand);border-color:var(--brand);color:#fff}
+.scores label:has(:focus-visible){outline:3px solid #7cc0ec;outline-offset:2px}
+button{font:inherit;font-weight:600;border-radius:6px;padding:10px 18px;border:1px solid var(--brand);background:var(--brand);color:#fff;cursor:pointer}
+button.plain{background:#fff;color:var(--brand)}
+button:disabled{opacity:.55;cursor:default}
+:is(a,button,input,textarea,select):focus-visible{outline:3px solid #7cc0ec;outline-offset:2px}
+.err{color:var(--bad);font-size:14px;margin:6px 0 0}
+.err:empty{display:none}
+.msg{padding:12px 16px;border-radius:6px;margin:0 0 20px}
+.msg.ok{background:var(--ok-soft);color:var(--ok)}
+.msg.bad{background:var(--bad-soft);color:var(--bad)}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:end;margin-bottom:18px}
+.row>div{flex:1 1 200px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--muted)}
+td{overflow-wrap:anywhere}
+td:first-child{min-width:110px}
+.tag{display:inline-block;white-space:nowrap;border-radius:4px;padding:1px 8px;font-weight:600;background:var(--brand-soft);color:var(--brand)}
+.tag.low{background:var(--bad-soft);color:var(--bad)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:20px}
+.stats .card{margin:0;padding:16px 18px}
+.stats b{display:block;font-size:30px;line-height:1.2}
+.stats span{color:var(--muted);font-size:14px}
+.bar{display:grid;grid-template-columns:110px 1fr 90px;gap:12px;align-items:center;margin-bottom:10px}
+.track{background:var(--brand-soft);height:20px;border-radius:3px}
+.fill{background:var(--brand);height:100%;border-radius:3px}
+.bar span:last-child{font-variant-numeric:tabular-nums}
+.actions{display:flex;flex-wrap:wrap;gap:12px}
+@media(max-width:560px){.scores label{font-size:12px}.bar{grid-template-columns:84px 1fr 68px}.card{padding:16px}nav a{padding:10px 12px 10px 0}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><strong>Review desk</strong>
+<nav aria-label="Screens"><a href="#contributor">Contributor</a><a href="#engineer">Engineer</a><a href="#manager">Manager</a></nav></div></header>
+<main class="wrap">
+<div id="loadError" class="msg bad" role="alert" hidden></div>
+
+<section id="screen-contributor" hidden>
+<h1>Submit a review</h1><p class="lead">Score one AI response and explain why.</p>
+<div id="saved" role="status"></div>
+<form class="card" id="form" novalidate>
+<div class="field"><label for="rid">Response ID</label><p class="hint" id="ridHint">The ID of the AI response, for example resp-101</p>
+<input type="text" id="rid" maxlength="255" autocomplete="off" aria-describedby="ridHint ridErr"><p class="err" id="ridErr"></p></div>
+<fieldset aria-describedby="scoreErr"><legend>Score</legend><div class="scores" id="scores"></div><p class="err" id="scoreErr"></p></fieldset>
+<div class="field"><label for="fb">Feedback</label><p class="hint" id="fbHint">What was right or wrong? Up to 1,000 characters.</p>
+<textarea id="fb" maxlength="1000" aria-describedby="fbHint fbErr"></textarea><p class="err" id="fbErr"></p></div>
+<button id="submit">Submit review</button></form>
+</section>
+
+<section id="screen-engineer" hidden>
+<h1>Find weak responses</h1><p class="lead">Lowest scores come first, so you can see what to fix.</p>
+<div class="card">
+<div class="row"><div><label for="q">Search</label><input type="search" id="q" placeholder="Response ID or feedback"></div>
+<div><label for="max">Show</label><select id="max"><option value="5">All scores</option><option value="2">Low scores only (1–2)</option><option value="3">Score 3 and below</option></select></div>
+<button class="plain" data-refresh>Refresh</button></div>
+<p class="hint" id="count" role="status"></p>
+<div class="scroll"><table id="table"><thead><tr><th scope="col">Response</th><th scope="col">Score</th><th scope="col">Feedback</th><th scope="col">Review no.</th></tr></thead><tbody id="rows"></tbody></table></div>
+</div></section>
+
+<section id="screen-manager" hidden>
+<h1>Quality overview</h1><p class="lead">A summary of every review saved so far.</p>
+<div class="stats" id="stats"></div>
+<div class="card"><h2>Reviews by score</h2><div id="bars"></div></div>
+<div class="actions"><button id="csv">Download CSV</button><button class="plain" data-refresh>Refresh</button></div>
+</section>
+</main>
+<script>
+const API = '/api/reviews';
+const LABELS = {1:'Very poor', 2:'Poor', 3:'Fair', 4:'Good', 5:'Excellent'};
+const SCREENS = ['contributor', 'engineer', 'manager'];
+const $ = id => document.getElementById(id);
+let reviews = [];
+
+// textContent is used for all saved text, so feedback can never run as code
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+
+for (const n of [1, 2, 3, 4, 5]) {
+  const l = el('label'), i = el('input');
+  i.type = 'radio'; i.name = 'score'; i.value = n;
+  l.append(i, el('b', n), el('span', LABELS[n]));
+  $('scores').append(l);
+}
+
+async function load() {
+  try {
+    const r = await fetch(API);
+    if (!r.ok) throw new Error();
+    reviews = await r.json();
+    $('loadError').hidden = true;
+  } catch {
+    $('loadError').textContent = 'Could not load reviews. Check that the program is running, then refresh.';
+    $('loadError').hidden = false;
+  }
+  drawEngineer(); drawManager();
+}
+
+function show() {
+  const name = SCREENS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'contributor';
+  SCREENS.forEach(s => $("screen-" + s).hidden = s !== name);
+  document.querySelectorAll('nav a').forEach(a =>
+    a.hash === '#' + name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  scrollTo(0, 0);
+  if (name === 'contributor') $('loadError').hidden = true; else load();
+}
+
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const responseId = $('rid').value.trim(), feedback = $('fb').value.trim();
+  const picked = document.querySelector('[name=score]:checked');
+  $('ridErr').textContent = responseId ? '' : 'Enter the response ID.';
+  $('scoreErr').textContent = picked ? '' : 'Choose a score from 1 to 5.';
+  $('fbErr').textContent = feedback ? '' : 'Write some feedback.';
+  $('saved').replaceChildren();
+  if (!responseId) return $('rid').focus();
+  if (!picked) return document.querySelector('[name=score]').focus();
+  if (!feedback) return $('fb').focus();
+  $('submit').disabled = true;
+  try {
+    const r = await fetch(API, {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({responseId, score: Number(picked.value), feedback})});
+    if (r.status === 400) throw new Error('The review was refused (400). Check the ID, score and feedback.');
+    if (!r.ok) throw new Error('The review was not saved (' + r.status + '). Try again.');
+    const saved = await r.json();
+    $('saved').append(el('p', 'Review ' + saved.id + ' saved for ' + saved.responseId + '.', 'msg ok'));
+    $('form').reset(); $('rid').focus();
+  } catch (x) {
+    const text = x instanceof TypeError ? 'Could not reach the program. Check that it is running. Your text is still here.' : x.message;
+    $('saved').append(el('p', text, 'msg bad'));
+  } finally { $('submit').disabled = false; }
+});
+
+function drawEngineer() {
+  const q = $('q').value.trim().toLowerCase(), max = Number($('max').value);
+  const list = reviews
+    .filter(r => r.score <= max && (r.responseId + ' ' + r.feedback).toLowerCase().includes(q))
+    .sort((a, b) => a.score - b.score || b.id - a.id);
+  $('count').textContent = !reviews.length ? 'No reviews yet. Add one on the Contributor screen.'
+    : list.length ? 'Showing ' + list.length + ' of ' + reviews.length : 'No reviews match. Change the search or filter.';
+  $('table').hidden = !list.length;
+  $('rows').replaceChildren(...list.map(r => {
+    const tr = el('tr'), td = el('td');
+    td.append(el('span', r.score + ' ' + LABELS[r.score], r.score <= 2 ? 'tag low' : 'tag'));
+    tr.append(el('td', r.responseId), td, el('td', r.feedback), el('td', r.id));
+    return tr;
+  }));
+}
+
+function drawManager() {
+  const n = reviews.length, low = reviews.filter(r => r.score <= 2).length;
+  const avg = n ? (reviews.reduce((t, r) => t + r.score, 0) / n).toFixed(1) : '–';
+  $('stats').replaceChildren(...[[n, 'Reviews'], [new Set(reviews.map(r => r.responseId)).size, 'Responses reviewed'],
+    [avg, 'Average score out of 5'], [low, 'Low scores (1–2)']].map(([v, t]) => {
+      const c = el('div', undefined, 'card'); c.append(el('b', v), el('span', t)); return c; }));
+  $('bars').replaceChildren(...[5, 4, 3, 2, 1].map(s => {
+    const c = reviews.filter(r => r.score === s).length, pct = n ? Math.round(c / n * 100) : 0;
+    const b = el('div', undefined, 'bar'), t = el('div', undefined, 'track'), f = el('div', undefined, 'fill');
+    f.style.width = (n ? c / n * 100 : 0) + '%'; t.append(f);
+    b.append(el('span', s + ' ' + LABELS[s]), t, el('span', c + ' (' + pct + '%)'));
+    return b;
+  }));
+  $('csv').disabled = !n;
+}
+
+$('csv').addEventListener('click', () => {
+  // A leading apostrophe stops Excel from running text such as =1+1 as a formula
+  const cell = v => { let s = String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  const lines = [['id', 'responseId', 'score', 'feedback'], ...reviews.map(r => [r.id, r.responseId, r.score, r.feedback])];
+  const a = el('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.map(l => l.map(cell).join(',')).join('\r\n')], {type: 'text/csv'}));
+  a.download = 'reviews.csv'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$('q').addEventListener('input', drawEngineer);
+$('max').addEventListener('change', drawEngineer);
+document.querySelectorAll('[data-refresh]').forEach(b => b.addEventListener('click', load));
+addEventListener('hashchange', show);
+show();
+</script>
+</body>
+</html>
